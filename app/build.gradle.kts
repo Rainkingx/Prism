@@ -20,7 +20,7 @@ room {
 
 android {
     namespace = "com.prism.music"
-    compileSdk = 37
+    compileSdk = providers.gradleProperty("prismCompileSdk").orNull?.toInt() ?: 37
 
     defaultConfig {
         applicationId = "com.prism.music"
