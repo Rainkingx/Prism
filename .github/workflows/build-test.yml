@@ -26,28 +26,15 @@ jobs:
           test -x "$MANAGER"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          # Try the upstream SDK, including preview channels. Fall back to API 36
-          # if Google has not published an installable API 37 platform.
-          "$MANAGER" --sdk_root="$SDK" --list --channel=3 > "$RUNNER_TEMP/sdk-packages.txt"
-          grep -E 'platforms;android-(36|37)' "$RUNNER_TEMP/sdk-packages.txt" || true
-          SDK_API=37
-          if ! test -f "$SDK/platforms/android-37/android.jar"; then
-            if ! "$MANAGER" --sdk_root="$SDK" --channel=3 "platforms;android-37"; then
-              SDK_API=36
-            fi
+          # API 37 uses the major.minor SDK package name.
+          if ! test -f "$SDK/platforms/android-37.0/android.jar"; then
+            "$MANAGER" --sdk_root="$SDK" "platforms;android-37.0"
           fi
-          if [ "$SDK_API" = 36 ]; then
-            echo "::warning::API 37 unavailable; using API 36 for test build"
-            if ! test -f "$SDK/platforms/android-36/android.jar"; then
-              "$MANAGER" --sdk_root="$SDK" "platforms;android-36"
-            fi
-          fi
-          test -f "$SDK/platforms/android-$SDK_API/android.jar"
-          echo "PRISM_COMPILE_SDK=$SDK_API" >> "$GITHUB_ENV"
+          test -f "$SDK/platforms/android-37.0/android.jar"
       - name: Build side-by-side test APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease -PprismCompileSdk="$PRISM_COMPILE_SDK" -PsideBySide=voice '-PsideByLabel=Prism Voice' --no-daemon
+          ./gradlew :app:assembleRelease -PsideBySide=voice '-PsideByLabel=Prism Voice' --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Prism-Voice-test

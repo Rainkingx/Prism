@@ -12,7 +12,11 @@ plugins {
 
 android {
     namespace = "com.prism.music.baselineprofile"
-    compileSdk = providers.gradleProperty("prismCompileSdk").orNull?.toInt() ?: 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 0
+        }
+    }
 
     defaultConfig {
         minSdk = 28
