@@ -503,6 +503,7 @@ private fun PrismRoot(deepLink: MutableStateFlow<Uri?>) {
         com.prism.music.ui.SmoothScrollingEffect(settings.behavior.smoothScrolling)
         val navController = rememberNavController()
         var playerOpen by rememberSaveable { mutableStateOf(false) }
+        var openPlayerOnStartup by rememberSaveable { mutableStateOf(true) }
         val navigator = remember(navController) {
             Navigator(navController, openPlayer = { playerOpen = true }, playMix = { mix ->
                 c.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
@@ -534,6 +535,14 @@ private fun PrismRoot(deepLink: MutableStateFlow<Uri?>) {
             backStack?.arguments?.getBoolean("onboarding") == true
         val showChrome = route != Routes.LOGIN && route != Routes.LOGIN_ADD && route != Routes.DISCORD_LOGIN &&
             route != Routes.SPOTIFY_BEFORE && route != Routes.SPOTIFY_LOGIN && route != Routes.WELCOME && !onboardingPicker
+        // Open the existing player once the saved queue is restored, without interrupting onboarding.
+        // If there is no saved song, let the first selection open the player instead.
+        LaunchedEffect(song, route, showChrome) {
+            if (openPlayerOnStartup && song != null && route != null && showChrome) {
+                openPlayerOnStartup = false
+                playerOpen = true
+            }
+        }
         val tabs = settings.navTabs.map { it.tab(settings.tabNames[it]) }
 
         val together by c.together.state.collectAsState()
