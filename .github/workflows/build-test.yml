@@ -1,0 +1,42 @@
+name: Prism Audiobooks - baseline test APK
+on:
+  push:
+    branches: [audiobooks-dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$MANAGER"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          # API 37 uses the major.minor SDK package name.
+          if ! test -f "$SDK/platforms/android-37.0/android.jar"; then
+            "$MANAGER" --sdk_root="$SDK" "platforms;android-37.0"
+          fi
+          test -f "$SDK/platforms/android-37.0/android.jar"
+      - name: Build side-by-side test APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease -PsideBySide=booktest '-PsideByLabel=Prism Book Test' --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prism-Book-Baseline-test
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
